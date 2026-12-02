@@ -55,21 +55,19 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2t64 libgbm1 libnss3 libxtst6 libfuse2t64 xvfb
 
-      # En cas d'échec, les lignes en erreur sont aussi publiées comme annotations (visibles sans ouvrir le journal).
+      # Chaque étape passe par scripts/ci-run.sh : en cas d'échec, les lignes en erreur sont publiées comme
+      # annotations (visibles sans ouvrir le journal).
       - name: Tests
         shell: bash
-        run: |
-          set -o pipefail
-          npm test 2>&1 | tee test-output.txt || {
-            grep -E "✖|not ok|Error|expected|actual|error:" test-output.txt | head -30 | while IFS= read -r line; do echo "::error::$line"; done
-            exit 1
-          }
+        run: bash scripts/ci-run.sh npm test
 
       - name: Paquets
-        run: npm run dist -- ${{ matrix.builder }}
+        shell: bash
+        run: bash scripts/ci-run.sh npm run dist -- ${{ matrix.builder }}
 
       - name: Test de l'application packagée
-        run: npm run smoke:packaged
+        shell: bash
+        run: bash scripts/ci-run.sh npm run smoke:packaged
 
       - uses: actions/upload-artifact@v4
         with:
@@ -104,7 +102,8 @@ jobs:
       - name: Dépendances
         run: npm ci
       - name: Installation du moteur et séparation
-        run: node scripts/engine-smoke.js
+        shell: bash
+        run: bash scripts/ci-run.sh node scripts/engine-smoke.js
 
   release:
     name: Publication
