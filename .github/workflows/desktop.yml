@@ -55,8 +55,15 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2t64 libgbm1 libnss3 libxtst6 libfuse2t64 xvfb
 
+      # En cas d'échec, les lignes en erreur sont aussi publiées comme annotations (visibles sans ouvrir le journal).
       - name: Tests
-        run: npm test
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.txt || {
+            grep -E "✖|not ok|Error|expected|actual|error:" test-output.txt | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
 
       - name: Paquets
         run: npm run dist -- ${{ matrix.builder }}
