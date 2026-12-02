@@ -1,0 +1,133 @@
+# Application Karaoké : construite et testée sur chaque système, une machine par cible. Chaque paquet est vérifié
+# par un vrai test de l'application packagée (scripts/smoke-packaged.mjs : interface, moteur audio, téléchargement
+# de FFmpeg, export avec changement de tonalité et de tempo) ; sur Mac, la signature aussi.
+#
+# - à chaque push sur main : construction et test, paquets disponibles dans les « artifacts » du run ;
+# - sur un tag v* (ex. v1.0.0) : en plus, publication d'une version GitHub avec tous les téléchargements ;
+# - à la demande (onglet Actions › Run workflow).
+name: Application de bureau
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            runner: windows-latest
+            builder: --win --x64
+            arch: x64
+          - name: Mac Apple Silicon
+            runner: macos-15
+            builder: --mac --arm64
+            arch: arm64
+          - name: Mac Intel
+            runner: macos-15-intel
+            builder: --mac --x64
+            arch: x64
+          - name: Linux
+            runner: ubuntu-24.04
+            builder: --linux --x64
+            arch: x64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Bibliothèques système et écran virtuel (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2t64 libgbm1 libnss3 libxtst6 libfuse2t64 xvfb
+
+      - name: Tests
+        run: npm test
+
+      - name: Paquets
+        run: npm run dist -- ${{ matrix.builder }}
+
+      - name: Test de l'application packagée
+        run: npm run smoke:packaged
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Karaoke-${{ runner.os }}-${{ matrix.arch }}
+          path: |
+            dist/*.zip
+            dist/*.exe
+            dist/*.dmg
+            dist/*.AppImage
+          if-no-files-found: error
+
+  # Vraie installation du moteur de séparation (uv, Python, PyTorch, audio-separator, modèles) puis séparation
+  # d'un court extrait, sur les systèmes qu'on ne peut pas tester à la main. (Windows : testé en local.)
+  engine:
+    name: Moteur de séparation (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Mac Apple Silicon
+            runner: macos-15
+          - name: Linux
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Dépendances
+        run: npm ci
+      - name: Installation du moteur et séparation
+        run: node scripts/engine-smoke.js
+
+  release:
+    name: Publication
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: paquets
+          merge-multiple: true
+      # Notes de version : la section du CHANGELOG pour cette version (« ## 1.0.0 — … »), suivie du rappel commun.
+      - name: Notes de version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '/^## / { on = index($0, "## " v " ") == 1 || $0 == "## " v; next } on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "Section « ## $version » absente du CHANGELOG.md" >&2; exit 1; fi
+          printf '\n---\n\n%s\n\n%s\n' \
+            "Sans installation : décompresser puis double-cliquer (Windows : archive portable ou installateur ; Mac : image disque, Apple Silicon ou Intel ; Linux : AppImage, qui demande libfuse2). Au premier lancement, Windows et macOS demandent une confirmation (application non signée par un éditeur reconnu), voir le README." \
+            "Au premier démarrage, l'application propose de télécharger ses composants (FFmpeg, ≈ 30 Mo ; moteur de séparation de la voix, facultatif, 1 à 4 Go, non disponible sur Mac Intel) dans le dossier de votre choix." >> notes.md
+          cat notes.md
+      - name: Version GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la paquets
+          gh release create "${GITHUB_REF_NAME}" paquets/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Karaoké ${GITHUB_REF_NAME}" \
+            --notes-file notes.md

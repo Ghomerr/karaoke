@@ -1,0 +1,75 @@
+# Paquets de l'application (npm run dist). Chaque système se construit sur lui-même ;
+# en intégration continue : .github/workflows/desktop.yml, une machine par cible.
+# Seules les sources sont embarquées : FFmpeg, le moteur de séparation (Python, PyTorch) et les modèles
+# sont téléchargés par l'application au premier lancement, dans le dossier choisi par l'utilisateur.
+appId: io.github.ghomerr.karaoke
+productName: Karaoke
+copyright: Copyright © 2026 Ghomerr
+directories:
+  output: dist
+  buildResources: build
+
+# Pas d'archive asar : les scripts Python et le worker d'export sont lus directement depuis le disque.
+asar: false
+files:
+  - src/**
+  - python/**/*.py
+  - build/icon.png
+  - package.json
+  - "!**/*.map"
+# rubberband-wasm (seule dépendance de production) est ajouté automatiquement depuis node_modules.
+extraResources:
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: THIRD_PARTY.md
+    to: THIRD_PARTY.md
+electronLanguages: [fr, en-US]
+
+artifactName: Karaoke-${version}-${os}-${arch}.${ext}
+
+win:
+  icon: build/icon.png
+  target:
+    # version portable : une archive à décompresser, puis double-clic sur Karaoke.exe (démarrage ≈ 5 s ;
+    # le format « portable » en un seul .exe a été écarté : il se redécompresse à chaque lancement, ≈ 15 s).
+    - target: zip
+      arch: x64
+    # installateur classique (raccourcis, désinstallation), pour qui le préfère
+    - target: nsis
+      arch: x64
+  artifactName: Karaoke-${version}-windows-portable.${ext}
+nsis:
+  artifactName: Karaoke-${version}-windows-installation.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  installerLanguages: [fr_FR]
+  language: "1036"
+  shortcutName: Karaoké
+
+mac:
+  icon: build/icon.png
+  category: public.app-category.music
+  target:
+    - target: dmg
+    - target: zip
+  # Pas de compte développeur Apple : signature « ad hoc » (obligatoire sur Apple Silicon).
+  # Au premier lancement, macOS demande une confirmation (clic droit › Ouvrir).
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+dmg:
+  artifactName: Karaoke-${version}-mac-${arch}.${ext}
+  title: Karaoké
+
+linux:
+  icon: build/icon.png
+  executableName: karaoke
+  category: Audio
+  synopsis: Karaoké, tonalité, tempo et séparation de la voix
+  target:
+    # AppImage : un seul fichier exécutable, sans installation
+    - target: AppImage
+      arch: x64
+appImage:
+  artifactName: Karaoke-${version}-linux-x86_64.${ext}

@@ -1,0 +1,12 @@
+# dépendances et paquets produits (npm run dist)
+node_modules/
+dist/
+.cache/
+
+# données locales : composants téléchargés, moteur de séparation, modèles, cache des pistes
+karaoke-data/
+karaoke-settings.json
+
+# fichiers de travail et réglages locaux de VS Code (tâches, etc.)
+.dev/
+.vscode/

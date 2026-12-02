@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Karaoké</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#player">Aller au lecteur</a>
+
+    <header class="topbar">
+      <h1 class="brand"><span aria-hidden="true">🎤</span> Karaoké</h1>
+      <div class="topbar-right">
+        <span id="device-chip" class="chip" hidden></span>
+        <button id="btn-setup" class="btn btn-ghost btn-small" type="button" aria-haspopup="dialog">
+          <span aria-hidden="true">🧩</span> Composants
+        </button>
+        <button id="btn-shortcuts" class="btn btn-ghost btn-small" type="button" aria-haspopup="dialog">
+          <span aria-hidden="true">⌨️</span> Raccourcis
+        </button>
+        <button id="btn-settings" class="btn btn-ghost btn-small" type="button" aria-haspopup="dialog">
+          <span aria-hidden="true">⚙️</span> Réglages
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ Empty state ============ -->
+      <section id="drop-zone" class="card drop-zone" aria-labelledby="drop-title">
+        <div class="drop-inner">
+          <p class="drop-icon" aria-hidden="true">🎵</p>
+          <h2 id="drop-title">Glisse un morceau ici</h2>
+          <p class="muted">MP3, WAV, FLAC, OGG, M4A…</p>
+          <button id="btn-open" class="btn btn-primary btn-xl" type="button">
+            <span aria-hidden="true">📂</span> Choisir un morceau
+          </button>
+        </div>
+      </section>
+
+      <div id="workspace" class="workspace" hidden>
+        <!-- ============ Player ============ -->
+        <section id="player" class="card player" aria-labelledby="player-title" tabindex="-1">
+          <h2 id="player-title" class="visually-hidden">Lecture</h2>
+          <div class="transport">
+            <button id="btn-start" class="btn btn-round" type="button" aria-label="Revenir au début">
+              <span aria-hidden="true">⏮</span>
+            </button>
+            <button id="btn-back" class="btn btn-round" type="button" aria-label="Reculer de 10 secondes">
+              <span aria-hidden="true">↺</span><small>10 s</small>
+            </button>
+            <button id="btn-play" class="btn btn-play" type="button">
+              <span id="play-icon" aria-hidden="true">▶</span>
+              <span id="play-label">Lecture</span>
+            </button>
+            <button id="btn-fwd" class="btn btn-round" type="button" aria-label="Avancer de 10 secondes">
+              <span aria-hidden="true">↻</span><small>10 s</small>
+            </button>
+          </div>
+          <div class="timeline-wrap">
+            <div id="song" class="song" hidden>
+              <p class="song-line">
+                <span aria-hidden="true">🎵</span>
+                <strong id="song-title" class="song-title">—</strong>
+                <span id="song-artist" class="muted song-artist"></span>
+              </p>
+              <button id="btn-change" class="btn btn-ghost btn-small" type="button" aria-label="Changer de morceau">
+                <span aria-hidden="true">📂</span> Changer
+              </button>
+            </div>
+          <div class="timeline">
+            <span id="time-current" class="time" aria-hidden="true">0:00</span>
+            <input
+              id="seek"
+              class="seek"
+              type="range"
+              min="0"
+              max="1000"
+              step="1"
+              value="0"
+              aria-label="Position dans le morceau"
+            />
+            <span id="time-total" class="time" aria-hidden="true">0:00</span>
+          </div>
+          </div>
+          <button id="btn-open-export" class="btn btn-blue btn-lg" type="button" aria-haspopup="dialog">
+            <span aria-hidden="true">💾</span> Exporter
+          </button>
+          <p id="loading" class="loading" hidden><span class="spinner" aria-hidden="true"></span> <span id="loading-text">Chargement…</span></p>
+        </section>
+
+        <!-- ============ Pitch ============ -->
+        <section class="card control pitch" aria-labelledby="pitch-title">
+          <h2 id="pitch-title"><span aria-hidden="true">🎼</span> Tonalité</h2>
+          <div class="stepper">
+            <button id="pitch-down" class="btn btn-step" type="button" aria-label="Baisser d’un demi-ton">
+              <span aria-hidden="true">−</span>
+            </button>
+            <output id="pitch-value" class="step-value" aria-live="off">
+              <strong id="pitch-number">0</strong>
+              <span id="pitch-unit">demi-ton</span>
+            </output>
+            <button id="pitch-up" class="btn btn-step" type="button" aria-label="Monter d’un demi-ton">
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+          <button id="pitch-reset" class="btn btn-ghost btn-reset" type="button" disabled>
+            <span aria-hidden="true">↩</span> Tonalité d’origine
+          </button>
+        </section>
+
+        <!-- ============ Tempo ============ -->
+        <section class="card control tempo" aria-labelledby="tempo-title">
+          <h2 id="tempo-title"><span aria-hidden="true">🥁</span> Tempo</h2>
+          <div class="stepper">
+            <button id="tempo-down" class="btn btn-step" type="button" aria-label="Ralentir de 5 %">
+              <span aria-hidden="true">−</span>
+            </button>
+            <output id="tempo-value" class="step-value" aria-live="off">
+              <strong id="tempo-number">100</strong>
+              <span>%</span>
+            </output>
+            <button id="tempo-up" class="btn btn-step" type="button" aria-label="Accélérer de 5 %">
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+          <button id="tempo-reset" class="btn btn-ghost btn-reset" type="button" disabled>
+            <span aria-hidden="true">↩</span> Vitesse normale
+          </button>
+        </section>
+
+        <!-- ============ Stems ============ -->
+        <section class="card stems" aria-labelledby="stems-title">
+          <div class="stems-head">
+            <h2 id="stems-title"><span aria-hidden="true">🎚️</span> Voix et instruments</h2>
+            <div id="presets" class="presets" role="group" aria-label="Préréglages" hidden>
+              <button class="btn btn-preset btn-small" type="button" data-preset="karaoke"><span aria-hidden="true">🎤</span> Karaoké (sans voix)</button>
+              <button class="btn btn-preset btn-small" type="button" data-preset="all"><span aria-hidden="true">🎶</span> Tout écouter</button>
+              <button class="btn btn-preset btn-small" type="button" data-preset="vocals"><span aria-hidden="true">🗣️</span> Voix seule</button>
+            </div>
+          </div>
+
+          <div id="engine-missing" class="stems-body" hidden>
+            <p>
+              Pour enlever la voix ou un instrument, l’application doit installer son moteur de séparation
+              (intelligence artificielle BS-RoFormer + Demucs, environ 4 Go, une seule fois).
+            </p>
+            <p id="engine-gpu-note" class="muted"></p>
+            <button id="btn-install" class="btn btn-green btn-lg" type="button">
+              <span aria-hidden="true">⬇️</span> Installer le moteur de séparation
+            </button>
+          </div>
+
+          <div id="engine-progress" class="progress-block stems-body" hidden>
+            <p id="engine-progress-label" class="progress-label">Installation…</p>
+            <div class="progress" role="progressbar" aria-labelledby="engine-progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="engine-progress-bar">
+              <div class="progress-fill"></div>
+            </div>
+            <p id="engine-progress-log" class="log-line muted"></p>
+            <button id="btn-install-cancel" class="btn btn-ghost" type="button">Annuler</button>
+          </div>
+
+          <div id="separate-actions" class="stems-body" hidden>
+            <fieldset class="segmented sep-quality">
+              <legend>Qualité de la séparation</legend>
+              <label><input type="radio" name="sepq-now" value="fast" /> <span>⚡ Rapide <small id="est-fast"></small></span></label>
+              <label><input type="radio" name="sepq-now" value="best" /> <span>💎 Haute qualité <small id="est-best"></small></span></label>
+            </fieldset>
+            <div class="actions-row">
+              <button id="btn-sep-karaoke" class="btn btn-green btn-lg" type="button">
+                <span aria-hidden="true">🎤</span> Enlever la voix
+                <small>voix / musique</small>
+              </button>
+              <button id="btn-sep-full" class="btn btn-green-outline btn-lg" type="button">
+                <span aria-hidden="true">🎛️</span> Séparer tous les instruments
+                <small>voix / batterie / basse / autres</small>
+              </button>
+            </div>
+          </div>
+
+          <div id="separate-progress" class="progress-block stems-body" hidden>
+            <p id="separate-progress-label" class="progress-label">Séparation…</p>
+            <div class="progress" role="progressbar" aria-labelledby="separate-progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="separate-progress-bar">
+              <div class="progress-fill"></div>
+            </div>
+            <p id="separate-progress-detail" class="log-line muted"></p>
+            <button id="btn-sep-cancel" class="btn btn-ghost" type="button">Annuler</button>
+          </div>
+
+          <div id="stems-panel" class="stems-body" hidden>
+            <ul id="stems-list" class="stems-list"></ul>
+            <div class="stems-more">
+              <button id="btn-sep-more" class="btn btn-ghost btn-small" type="button" hidden>
+                <span aria-hidden="true">🎛️</span> Séparer aussi batterie, basse et autres
+              </button>
+              <button id="btn-sep-best" class="btn btn-green-outline btn-small" type="button" hidden>
+                <span aria-hidden="true">💎</span> <span id="btn-sep-best-label">Améliorer la qualité de la voix</span>
+              </button>
+              <span id="quality-badge" class="chip"></span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Export -->
+    <dialog id="export-dialog" class="dialog" aria-labelledby="export-title">
+        <form method="dialog" class="dialog-body export">
+          <h2 id="export-title"><span aria-hidden="true">💾</span> Exporter le morceau</h2>
+          <div class="export-options">
+            <fieldset class="segmented">
+              <legend>Format</legend>
+              <label><input type="radio" name="format" value="mp3" checked /> <span>MP3</span></label>
+              <label><input type="radio" name="format" value="wav" /> <span>WAV</span></label>
+            </fieldset>
+            <fieldset class="segmented" id="bitrate-group">
+              <legend>Qualité</legend>
+              <label><input type="radio" name="bitrate" value="192" checked /> <span>192</span></label>
+              <label><input type="radio" name="bitrate" value="320" /> <span>320 kb/s</span></label>
+            </fieldset>
+          </div>
+          <label class="check" id="export-stems-wrap" hidden>
+            <input type="checkbox" id="export-stems" />
+            <span>Une piste par fichier</span>
+          </label>
+          <p id="export-summary" class="muted small export-summary">Avec la tonalité, le tempo et les pistes choisis.</p>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost" value="close" id="btn-export-close">Fermer</button>
+            <button id="btn-export" class="btn btn-blue btn-lg" type="button">
+            <span aria-hidden="true">💾</span> <span id="btn-export-label">Exporter en MP3</span>
+            </button>
+          </div>
+          <div id="export-progress" class="progress-block" hidden>
+            <p id="export-progress-label" class="progress-label">Export…</p>
+            <div class="progress" role="progressbar" aria-labelledby="export-progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="export-progress-bar">
+              <div class="progress-fill"></div>
+            </div>
+            <button id="btn-export-cancel" class="btn btn-ghost btn-small" type="button">Annuler</button>
+          </div>
+          <div id="export-done" class="done-block" hidden>
+            <p><span aria-hidden="true">✅</span> <span id="export-done-text">Fichier enregistré.</span></p>
+            <button id="btn-export-show" class="btn btn-ghost btn-small" type="button"><span aria-hidden="true">📂</span> Ouvrir le dossier</button>
+          </div>
+
+      </form>
+    </dialog>
+
+    <!-- Keyboard shortcuts -->
+    <dialog id="shortcuts-dialog" class="dialog" aria-labelledby="shortcuts-title">
+      <form method="dialog" class="dialog-body">
+        <h2 id="shortcuts-title"><span aria-hidden="true">⌨️</span> Raccourcis clavier</h2>
+        <ul class="shortcuts-list">
+          <li><kbd>Espace</kbd> lecture / pause</li>
+          <li><kbd>↑</kbd> <kbd>↓</kbd> tonalité ± ½ ton</li>
+          <li><kbd>+</kbd> <kbd>−</kbd> tempo ± 5 %</li>
+          <li><kbd>←</kbd> <kbd>→</kbd> reculer / avancer de 5 s</li>
+          <li><kbd>V</kbd> voix oui / non</li>
+          <li><kbd>Début</kbd> revenir au début</li>
+          <li><kbd>Ctrl</kbd> + <kbd>O</kbd> ouvrir un morceau</li>
+          <li><kbd>Tab</kbd> passer d’un bouton à l’autre</li>
+        </ul>
+        <div class="dialog-actions">
+          <button class="btn btn-primary" value="close">Fermer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Error / info banner -->
+    <div id="toast" class="toast" role="status" hidden>
+      <span id="toast-text"></span>
+      <button id="toast-close" class="btn btn-ghost btn-small" type="button" aria-label="Fermer le message">✕</button>
+    </div>
+
+    <!-- Screen reader announcements -->
+    <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Drag overlay -->
+    <div id="drag-overlay" class="drag-overlay" aria-hidden="true" hidden>
+      <p><span>🎵</span> Lâche le fichier pour l’ouvrir</p>
+    </div>
+
+    <!-- Settings -->
+    <dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">
+      <form method="dialog" class="dialog-body">
+        <h2 id="settings-title"><span aria-hidden="true">⚙️</span> Réglages</h2>
+
+        <fieldset class="segmented">
+          <legend>Qualité du changement de tonalité pendant l’écoute</legend>
+          <label><input type="radio" name="quality" value="high" /> <span>Haute</span></label>
+          <label><input type="radio" name="quality" value="standard" /> <span>Standard (moins gourmand)</span></label>
+        </fieldset>
+        <p class="muted small">L’export utilise toujours la meilleure qualité.</p>
+
+        <label class="check">
+          <input type="checkbox" id="opt-formant" />
+          <span>Garder un timbre de voix naturel quand la tonalité change</span>
+        </label>
+
+        <fieldset class="segmented">
+          <legend>Séparation voix / instruments</legend>
+          <label><input type="radio" name="sepquality" value="fast" /> <span>⚡ Rapide (Demucs)</span></label>
+          <label><input type="radio" name="sepquality" value="best" /> <span>💎 Haute qualité (BS-RoFormer, plus lent)</span></label>
+        </fieldset>
+        <p class="muted small">Choix proposé par défaut. Les séparations déjà faites sont gardées.</p>
+
+        <label class="check">
+          <input type="checkbox" id="opt-cpu" />
+          <span>Séparer avec le processeur (ne pas utiliser la carte graphique)</span>
+        </label>
+
+        <div class="setting-block">
+          <h3>Dossier des données</h3>
+          <p class="muted small">Moteur de séparation, modèles et pistes déjà séparées.</p>
+          <p id="data-dir" class="path"></p>
+          <button id="btn-data-dir" class="btn btn-ghost" type="button"><span aria-hidden="true">🧩</span> Composants et dossier…</button>
+        </div>
+
+        <div class="setting-block">
+          <h3>Moteur de séparation</h3>
+          <p id="engine-info" class="muted small"></p>
+          <button id="btn-reinstall" class="btn btn-ghost" type="button" hidden><span aria-hidden="true">🔁</span> Réinstaller le moteur</button>
+        </div>
+
+        <p class="muted small" id="about"></p>
+
+        <div class="dialog-actions">
+          <button class="btn btn-primary" value="close">Fermer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Data folder confirmation before installing -->
+    <!-- Downloadable components (first launch, or when something is missing) -->
+    <dialog id="setup-dialog" class="dialog setup" aria-labelledby="setup-title">
+      <form method="dialog" class="dialog-body">
+        <h2 id="setup-title"><span aria-hidden="true">🧩</span> Composants</h2>
+        <p id="setup-intro">
+          Pour rester légère, l’application télécharge ses outils la première fois.
+          Choisis le dossier où les ranger :
+        </p>
+        <div class="setup-folder">
+          <p id="setup-dir" class="path"></p>
+          <button id="setup-change" class="btn btn-ghost btn-small" type="button">
+            <span aria-hidden="true">📁</span> Choisir un autre dossier…
+          </button>
+        </div>
+        <p id="setup-settings-file" class="muted small"></p>
+
+        <ul class="components">
+          <li class="component" id="comp-ffmpeg">
+            <div class="comp-head">
+              <span class="comp-icon" aria-hidden="true">🎚️</span>
+              <div class="comp-text">
+                <strong>Outils audio (FFmpeg)</strong>
+                <span class="muted small">Indispensable pour exporter et pour séparer les pistes.</span>
+              </div>
+              <span class="comp-size" id="ffmpeg-size"></span>
+              <span class="comp-state" id="ffmpeg-state"></span>
+            </div>
+            <div class="progress" role="progressbar" id="ffmpeg-bar" aria-label="Téléchargement de FFmpeg" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+              <div class="progress-fill"></div>
+            </div>
+            <p class="muted small comp-progress" id="ffmpeg-progress"></p>
+          </li>
+          <li class="component" id="comp-engine">
+            <div class="comp-head">
+              <span class="comp-icon" aria-hidden="true">🤖</span>
+              <div class="comp-text">
+                <strong>Moteur de séparation (intelligence artificielle)</strong>
+                <span class="muted small" id="engine-desc">Facultatif : pour enlever la voix ou un instrument. Python, PyTorch, modèles Demucs et BS-RoFormer.</span>
+              </div>
+              <span class="comp-size" id="engine-size"></span>
+              <span class="comp-state" id="engine-state"></span>
+            </div>
+            <label class="check" id="setup-engine-wrap">
+              <input type="checkbox" id="setup-engine" />
+              <span id="setup-engine-label">Le télécharger aussi</span>
+            </label>
+            <div class="progress" role="progressbar" id="engine-bar" aria-label="Installation du moteur de séparation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+              <div class="progress-fill"></div>
+            </div>
+            <p class="muted small comp-progress" id="engine-progress"></p>
+          </li>
+        </ul>
+
+        <div class="dialog-actions">
+          <button id="setup-later" class="btn btn-ghost" value="later">Plus tard</button>
+          <button id="setup-cancel" class="btn btn-ghost" type="button" hidden>Annuler</button>
+          <button id="setup-go" class="btn btn-green btn-lg" type="button">
+            <span aria-hidden="true">⬇️</span> <span id="setup-go-label">Télécharger</span>
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
