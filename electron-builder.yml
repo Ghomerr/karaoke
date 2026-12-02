@@ -60,7 +60,7 @@ mac:
   gatekeeperAssess: false
 dmg:
   artifactName: Karaoke-${version}-mac-${arch}.${ext}
-  title: Karaoké
+  title: Karaoke
 
 linux:
   icon: build/icon.png
