@@ -29,14 +29,14 @@ test('nvidia-smi parsing', () => {
 
 test('PyTorch build choice', () => {
   const gpu = (computeCap, driver = '582.28') => ({ name: 'GPU', driver, computeCap });
-  assert.equal(chooseTorchBackend(null).backend, 'cpu');
-  assert.equal(chooseTorchBackend(gpu(6.1)).backend, 'cu126'); // GTX 1070 (Pascal)
-  assert.equal(chooseTorchBackend(gpu(8.6)).backend, 'cu126'); // RTX 30xx
-  assert.equal(chooseTorchBackend(gpu(12.0)).backend, 'cu128'); // RTX 50xx
-  assert.equal(chooseTorchBackend(gpu(12.0, '560.1')).backend, 'cpu');
-  assert.equal(chooseTorchBackend(gpu(6.1, '472.12')).backend, 'cpu');
-  assert.equal(chooseTorchBackend(gpu(3.5)).backend, 'cpu');
-  assert.equal(chooseTorchBackend(gpu(null)).backend, 'cu126');
+  assert.equal(chooseTorchBackend(null, 'win32', 'x64').backend, 'cpu');
+  assert.equal(chooseTorchBackend(gpu(6.1), 'win32', 'x64').backend, 'cu126'); // GTX 1070 (Pascal)
+  assert.equal(chooseTorchBackend(gpu(8.6), 'win32', 'x64').backend, 'cu126'); // RTX 30xx
+  assert.equal(chooseTorchBackend(gpu(12.0), 'win32', 'x64').backend, 'cu128'); // RTX 50xx
+  assert.equal(chooseTorchBackend(gpu(12.0, '560.1'), 'win32', 'x64').backend, 'cpu');
+  assert.equal(chooseTorchBackend(gpu(6.1, '472.12'), 'win32', 'x64').backend, 'cpu');
+  assert.equal(chooseTorchBackend(gpu(3.5), 'win32', 'x64').backend, 'cpu');
+  assert.equal(chooseTorchBackend(gpu(null), 'win32', 'x64').backend, 'cu126');
 });
 
 test('tqdm progress parsing', () => {
